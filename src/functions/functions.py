@@ -3,8 +3,6 @@ from src.config import FILE_TYPE # Import dictionary from config.py
 from pathlib import Path
 import shutil
 from datetime import datetime
-import subprocess
-import sys
 
 def classify_file(file_path):
     _, ext = os.path.splitext(file_path) # Get the file extension from the file_path
@@ -15,6 +13,10 @@ def classify_file(file_path):
             return category # If it is, return the category name
 
     return 'Others' # If it isn't, return 'Others' as the category name
+
+def create_log(main_folder, file, base_path, destination_path):
+    with open(main_folder / 'log.txt', 'a', encoding='utf-8') as log_file:
+        log_file.write(f'[{datetime.now().strftime("%d/%m/%Y")}] Moved "{file.name}" from "{base_path}" to "{destination_path}".\n') # Log the moved file and its new path
 
 def move_files(folder, sim=False):
     base_path = Path(folder) # Create a main folder to store the organized files
@@ -29,53 +31,29 @@ def move_files(folder, sim=False):
 
     with os.scandir(folder) as files: # Scan the folder for files
         for file in files:
-            if not file.is_file() or file.name == 'Organized_Files': # Ignore if it's the "Organized_Files" folder or a subfolder
+            if not file.is_file(): # Ignore if it's a folder or a subfolder
                 continue
             category = classify_file(file.path) # Classify the file using the classify_file function
-            destiny = main_folder / category
+            destination = main_folder / category
             if category not in created_folders:
-                if destiny.exists() and not destiny.is_dir(): # Check if the category folder wasn't already created or if there is a file with the exact same name (just in case)
-                    destiny = destiny.with_name(f'{destiny.name}_folder')
+                if destination.exists() and not destination.is_dir(): # Check if the category folder wasn't already created or if there is a file with the exact same name (just in case)
+                    destination = destination.with_name(f'{destination.name}_folder')
                 if not sim:
-                    destiny.mkdir(exist_ok=True)
+                    destination.mkdir(exist_ok=True)
                 created_folders.add(category)
-            destiny_path = destiny / file.name # Path where we will move the file
-            if destiny_path.exists(): # If the file already exists, we change the name of the new file so it doesn't overwrite the existent one
-                base = destiny_path.stem
-                ext = destiny_path.suffix
+            destination_path = destination / file.name # Path where we will move the file
+            if destination_path.exists(): # If the file already exists, we change the name of the new file so it doesn't overwrite the existent one
+                base = destination_path.stem
+                ext = destination_path.suffix
                 num = 1
-                while destiny_path.exists():
-                    destiny_path = destiny / f'{base}_{num}{ext}'
+                while destination_path.exists():
+                    destination_path = destination / f'{base}_{num}{ext}'
                     num += 1
             if not sim: # If it's not a simulation, the program moves the files and creates a log.txt. Also catches a PermissionError in case it's not allowed to move a file or the user is already using that file.
                 try:
-                    shutil.move(file.path, destiny_path)
-                    with open(main_folder / 'log.txt', 'a', encoding='utf-8') as log_file:
-                        log_file.write(f'[{datetime.now().strftime("%H:%M:%S")}] Moved "{file.name}" from "{base_path}" to "{destiny_path}".\n') # Log the moved file and its new path
+                    shutil.move(file.path, destination_path)
+                    create_log(main_folder, file, base_path, destination_path) # Create a log.txt file to store the actions performed by the program
                 except PermissionError:
                     print(f'[SKIPPED] File "{file.name}" already in use or not enough permission for moving it')
             else:
-                with open(base_path / 'sim_log.txt', 'a', encoding='utf-8') as log_file:
-                    log_file.write(f'[{datetime.now().strftime("%H:%M:%S")}] Would move "{file.name}" from "{base_path}" to "{destiny}".\n')
-
-def clear(): # Basic clear function
-    if os.name == 'nt':
-        subprocess.run('cls', shell=True)
-    else:
-        subprocess.run('clear', shell=True)
-
-def getch(): # Function to get a single character from user input without requiring the Enter key. It works for both Windows and Unix-like systems.
-    if sys.platform == 'win32':
-        import msvcrt
-        return msvcrt.getch().decode('utf-8', errors='ignore')
-    else:
-        import termios
-        import tty
-
-        fd = sys.stdin.fileno()
-        old = termios.tcgetattr(fd)
-        try:
-            tty.setraw(fd)
-            return sys.stdin.read(1)
-        finally:
-            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+                print(f'[SIMULATION] Would move "{file.name}" from "{base_path}" to "{destination}".')
