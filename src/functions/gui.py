@@ -3,7 +3,7 @@ from src.functions.utils import clear, getch
 from time import sleep
 from pathlib import Path
 
-def browse_folder(def_path=None): # Function to browse folders interactively. It allows the user to navigate through directories and select a folder. It starts from the user's home directory by default.
+def browse_folder(simulation=False, def_path=None, ): # Function to browse folders interactively. It allows the user to navigate through directories and select a folder. It starts from the user's home directory by default.
     if def_path is None:
         current = Path.home() 
     else:
@@ -32,8 +32,11 @@ def browse_folder(def_path=None): # Function to browse folders interactively. It
         option = input('Select option: ')
         if option.lower() == 'c':
             clear()
-            confirmation = input(f'Are you sure you want to choose "{current}"? ({len(list(current.iterdir()))} items) (y/n): ')
-            if confirmation.lower() == 'y':
+            if not simulation:
+                confirmation = input(f'Are you sure you want to choose "{current}"? ({len(list(current.iterdir()))} items) (y/n): ')
+                if confirmation.lower() == 'y':
+                    return str(current)
+            else:
                 return str(current)
         elif option.lower() == 'x':
             clear()
@@ -57,12 +60,17 @@ def browse_folder(def_path=None): # Function to browse folders interactively. It
 def organize(folder, simulation: bool): # Function to organize files in a given folder. It takes the folder path and a boolean indicating whether to perform a simulation or actual organization. If simulation is True, it will only log the actions without moving any files.
     try:
         if not simulation:
+            clear()
             move_files(folder, sim=False)
             print('[SUCCESS] Files have been organized successfully.\n* log.txt created.')
+            sleep(3)
+            clear()
         else:
+            clear()
             move_files(folder, sim=True)
-        sleep(3)
-        clear()
+            print('==================================================\nPress any key to go back to the menu.')
+            if getch(): 
+                clear()
     except FileNotFoundError: # If the folder doesn't exist, we catch the exception and print a message to the user.
         clear()
         print('[ERROR] The folder does not exist.')
@@ -103,12 +111,15 @@ def action_menu(simulation=False): # Function to display the action menu for org
                 clear()
                 print("\033[?25h", end="", flush=True)
                 folder = input('Insert the folder path: ') # For now, we directly ask the user for the folder path. In the future, we will convert this into a command line argument. Or we may add a proper GUI for easier use.
-                confirmation = input(f'Are you sure you want to choose "{folder}"? ({len(list(folder.iterdir()))} items) (y/n): ')
-                if confirmation.lower() == 'y':
+                if not simulation:
+                    confirmation = input(f'Are you sure you want to choose "{folder}"? ({len(list(folder.iterdir()))} items) (y/n): ')
+                    if confirmation.lower() == 'y':
+                        organize(folder, simulation)
+                else:
                     organize(folder, simulation)
             elif option == '1':
                 clear()
-                folder = browse_folder()
+                folder = browse_folder(simulation)
                 if folder:
                     organize(folder, simulation)
             else:
