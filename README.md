@@ -11,9 +11,13 @@ The program runs directly in the terminal; therefore, it has a limited GUI. Addi
 ## How to use
 ### Run from .exe file
 Download the `.exe` file from *Releases* and run it. Then, choose whether you want to run a simulation test first or organize a folder directly. 
-![first_menu](src/screenshots/first_menu.png)
+<p align="center">
+  <img src="src/screenshots/first_menu.png" alt="First menu" width="500px">
+</p>
 Select the folder using the interactive menu or by entering its path, and simply wait to see the result. A folder named *Organized_Files* will appear with a `.txt` log.
-![second_menu](src/screenshots/second_menu.png)
+<p align="center">
+  <img src="src/screenshots/second_menu.png" alt="First menu" width="500px">
+</p>
 In simulation mode, the program doesn't move anything; it just shows the user how the files would move in normal mode by printing a log to the terminal.
 ### Run from code
 Run the code from the terminal. Command syntax:
